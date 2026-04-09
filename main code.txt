@@ -1,0 +1,84 @@
+
+#include <WiFiS3.h>
+#include <DHT.h>
+
+#define DHTPIN 2
+#define DHTTYPE DHT11
+
+DHT dht(DHTPIN, DHTTYPE);
+
+char ssid[] = "Hello";
+char pass[] = "00000001";
+
+WiFiServer server(80);
+
+void setup() {
+  Serial.begin(9600);
+  while (!Serial);
+
+  dht.begin();
+
+  Serial.println("Connecting to WiFi...");
+  while (WiFi.begin(ssid, pass) != WL_CONNECTED) {
+    Serial.print(".");
+    delay(2000);
+  }
+
+  Serial.println("\nConnected!");
+  Serial.print("IP Address: ");
+  Serial.println(WiFi.localIP());
+
+  server.begin();
+}
+
+void loop() {
+  WiFiClient client = server.available();
+
+  if (client) {
+    Serial.println("Client Connected");
+
+    // Wait for request
+    while (client.connected() && !client.available()) {
+      delay(1);
+    }
+
+    client.readStringUntil('\r');
+    client.flush();
+
+    float temperature = dht.readTemperature();
+    float humidity = dht.readHumidity();
+
+    // Check if reading failed
+    if (isnan(temperature) || isnan(humidity)) {
+      temperature = 0;
+      humidity = 0;
+    }
+
+    // Send HTTP response
+    client.println("HTTP/1.1 200 OK");
+    client.println("Content-Type: text/html");
+    client.println("Connection: close");
+    client.println();
+
+    client.println("<!DOCTYPE HTML>");
+    client.println("<html>");
+    client.println("<head>");
+    client.println("<meta http-equiv='refresh' content='5'>");
+    client.println("<title>DHT11 Temperature Monitor</title>");
+    client.println("</head>");
+    client.println("<body style='font-family: Arial; text-align: center;'>");
+    client.println("<h1>Arduino Weather Station</h1>");
+    client.print("<h2>Temperature: ");
+    client.print(temperature);
+    client.println(" &deg;C</h2>");
+    client.print("<h2>Humidity: ");
+    client.print(humidity);
+    client.println(" %</h2>");
+    client.println("</body>");
+    client.println("</html>");
+
+    delay(1);
+    client.stop();
+    Serial.println("Client Disconnected");
+  }
+}

@@ -1,0 +1,43 @@
+#include <WiFiS3.h>
+
+char ssid[] = "YOUR_WIFI_NAME";      // change this
+char pass[] = "YOUR_WIFI_PASSWORD";  // change this
+
+int status = WL_IDLE_STATUS;
+
+void setup() {
+  Serial.begin(9600);
+  delay(3000);  // give time for Serial Monitor
+
+  Serial.println("Starting...");
+
+  // Check WiFi module
+  if (WiFi.status() == WL_NO_MODULE) {
+    Serial.println("WiFi module not detected!");
+    while (true);  // stop here
+  }
+
+  Serial.println("Connecting to WiFi...");
+
+  // Try connecting
+  while (status != WL_CONNECTED) {
+    status = WiFi.begin(ssid, pass);
+    delay(5000);
+    Serial.println("Trying to connect...");
+  }
+
+  Serial.println("Connected Successfully!");
+
+  IPAddress ip = WiFi.localIP();
+
+  Serial.print("IP Address: ");
+  Serial.println(ip);
+
+  Serial.print("Signal Strength (RSSI): ");
+  Serial.print(WiFi.RSSI());
+  Serial.println(" dBm");
+}
+
+void loop() {
+  // nothing needed here
+}
